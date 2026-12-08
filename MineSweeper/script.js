@@ -281,7 +281,7 @@
                 cell.classList.remove(
                     'map__cell--open',
                     'map__cell--mined',
-                    'map__cell--self-mined'
+                    'map__cell--self-mined',
                     'map__cell--flagged',
                     'map__cell--active'
                 );

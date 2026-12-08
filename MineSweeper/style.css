@@ -69,7 +69,11 @@ body {
     cursor: default;
 }
 
-.map__cell--mined {
+.map__cell--flagged::before {
+    content: '🚩';
+}
+
+.map__cell--self-mined {
     background: #ff9999;
 }
 
@@ -105,10 +109,6 @@ body {
     display: block;
     background: #fee2e2;
     color: #991b1b;
-}
-
-.map__cell--flagged::before {
-    content: '🚩';
 }
 
 .map__cell--active {

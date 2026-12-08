@@ -74,7 +74,12 @@
     }
 
     function openCell(cell, autoopen) {
-        if (cell.classList.contains('map__cell--flagged')) return;
+        if (!autoopen && cell.classList.contains('map__cell--flagged')) return;
+        if (autoopen && cell.classList.contains('map__cell--flagged')) {
+            cell.classList.remove('map__cell--flagged');
+            flags--;
+            updateFlagsCounter();
+        }
         if (!cell.classList.contains('map__cell--open')) {
             cell.classList.add('map__cell--open');
             if (!gameStarted) {
@@ -85,6 +90,8 @@
                 if (autoopen) return;
                 gameStopped = true;
                 cell.classList.add('map__cell--mined');
+                cell.classList.add('map__cell--self-mined');
+                openAllMines();
                 mapDiv.classList.add('map--ended');
                 resultDiv.classList.add('minesweeper__result--lose');
             } else {
@@ -115,6 +122,7 @@
     function checkWin() {
         if (!gameStopped && openedCount === (width * height - mineCount)) {
             gameStopped = true;
+            openAllMines();
             mapDiv.classList.add('map--ended');
             resultDiv.classList.add('minesweeper__result--win');
         }
@@ -171,6 +179,17 @@
                     }
                 }
                 numberMap[cell.y][cell.x] = n;
+            });
+        });
+    }
+
+    function openAllMines() {
+        mineMap.forEach((row, y) => {
+            row.forEach((mine, x) => {
+                if (mine) {
+                    let cell = cells[y][x];
+                    cell.classList.add('map__cell--mined');
+                }
             });
         });
     }
@@ -262,6 +281,7 @@
                 cell.classList.remove(
                     'map__cell--open',
                     'map__cell--mined',
+                    'map__cell--self-mined'
                     'map__cell--flagged',
                     'map__cell--active'
                 );

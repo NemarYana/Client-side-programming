@@ -28,6 +28,56 @@
 
     updateFlagsCounter();
 
+    function emitGameEvent(eventName, detail = {}) {
+        if (!appDiv) return;
+        appDiv.dispatchEvent(new CustomEvent(eventName, {
+            detail,
+            bubbles: true
+        }));
+    }
+
+    function revealCellValue(cell, x, y) {
+        openedCount++;
+        if (numberMap[y][x]) {
+            cell.textContent = numberMap[y][x];
+        } else {
+            openNeighbours(x, y);
+        }
+
+        if (!gameStopped && openedCount === (width * height - mineCount)) {
+            emitGameEvent('mine.end', { result: 'win' });
+        }
+    }
+
+    appDiv?.addEventListener('mine.start', e => {
+        const { x, y } = e.detail;
+        placeMines(x, y);
+        gameStarted = true;
+    });
+
+    appDiv?.addEventListener('mine.step', e => {
+        const { x, y } = e.detail;
+        const cell = cells[y]?.[x];
+        if (!cell) return;
+        revealCellValue(cell, x, y);
+    });
+
+    appDiv?.addEventListener('mine.end', e => {
+        if (gameStopped) return;
+        gameStopped = true;
+
+        const { result, x, y } = e.detail;
+        openAllMines();
+        mapDiv.classList.add('map--ended');
+
+        if (result === 'lose') {
+            cells[y]?.[x]?.classList.add('map__cell--mined', 'map__cell--self-mined');
+            resultDiv?.classList.add('minesweeper__result--lose');
+        } else if (result === 'win') {
+            resultDiv?.classList.add('minesweeper__result--win');
+        }
+    });
+
     mapDiv.style.setProperty('--width', width);
 
     mapDiv.addEventListener('click', e => {
@@ -82,28 +132,20 @@
         }
         if (!cell.classList.contains('map__cell--open')) {
             cell.classList.add('map__cell--open');
-            if (!gameStarted) {
-                placeMines(cell.x, cell.y);
-                gameStarted = true;
+            if (!autoopen && !gameStarted) {
+                emitGameEvent('mine.start', { x: cell.x, y: cell.y });
             }
             if (mineMap[cell.y][cell.x]) {
                 if (autoopen) return;
-                gameStopped = true;
-                cell.classList.add('map__cell--mined');
-                cell.classList.add('map__cell--self-mined');
-                openAllMines();
-                mapDiv.classList.add('map--ended');
-                resultDiv.classList.add('minesweeper__result--lose');
+                emitGameEvent('mine.end', { result: 'lose', x: cell.x, y: cell.y });
+                return;
+            }
+            if (!autoopen) {
+                emitGameEvent('mine.step', { x: cell.x, y: cell.y });
             } else {
-                openedCount++;
-                if (numberMap[cell.y][cell.x]) {
-                    cell.textContent = numberMap[cell.y][cell.x];
-                } else {
-                    openNeighbours(cell.x, cell.y);
-                }
+                revealCellValue(cell, cell.x, cell.y);
             }
         }
-        checkWin();
     }
 
     function openNeighbours(x, y) {
@@ -116,15 +158,6 @@
                     openCell(cell, true)
                 }
             }
-        }
-    }
-
-    function checkWin() {
-        if (!gameStopped && openedCount === (width * height - mineCount)) {
-            gameStopped = true;
-            openAllMines();
-            mapDiv.classList.add('map--ended');
-            resultDiv.classList.add('minesweeper__result--win');
         }
     }
 
